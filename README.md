@@ -68,6 +68,7 @@ The options below are grouped to match the sections of the Homebridge configurat
 | `sessionWatcher`            | *(optional)* Automatically disconnect and create a new session if the plugin detects a hung or dropped session. This is done by periodically (every `heartbeatInterval`) checking the last updates from the virtual keypad. Setting this value to `true` causes the `autoReconnect` setting to be ignored and always set to `true`. The default is `true`. |
 | `heartbeatInterval`         | *(optional)* Heartbeat interval, in seconds, used to determine whether the Envisalink session is hung. Allowed range: 15–600. The default is `30`. **Note:** Setting this value below 30 seconds may cause hung sessions to be identified incorrectly. |
 | `bypassedMemory`            | *(optional)* Enables bypassed zones memory. See [bypassedMemory](#bypassedmemory). |
+| `separateZoneBypassAccessories` | *(optional)* Show each zone bypass switch as its own HomeKit accessory instead of part of the zone's sensor. See [Separate bypass accessories](#separate-bypass-accessories). The default is `false`. |
 | `ignoreFireTrouble`         | *(optional)* When the virtual keypad sends a fire trouble signal, treat it as a warning and allow the system to arm. The default is `false`. |
 | `ignoreSystemTrouble`       | *(optional)* When the virtual keypad sends a system trouble signal, treat it as a warning and allow the system to arm. The default is `false`. |
 | `proxyEnabled`              | *(optional)* Create a proxy server that allows two additional Envisalink TPI clients to share the existing Envisalink TPI connection. These clients can connect to the default TPI port (`4026`) and the default HTTP (web console) port (`4080`) of the Homebridge server running this plugin. The default is `false`. **Note:** Because the connection to the Envisalink server is shared, a secondary TPI client may cause this plugin to malfunction. **Support notice:** Support is limited to the proxy server itself. Issues related to third-party clients are not covered and will not be addressed. |
@@ -91,6 +92,14 @@ The options below are grouped to match the sections of the Homebridge configurat
 - `zoneNumber`: Panel zone number for the sensor. Including this attribute enables non-consecutive zone numbering (see [Non-Consecutive Zones](#non-consecutive-zones)). *Required if your system has unused zones, uses non-consecutive zone numbering, or if you want to selectively display zones in HomeKit.*
 - `bypassEnabled`: `true` | `false`. A value of `true` allows the zone to be bypassed from HomeKit. This setting works in conjunction with the bypass control option (see [bypass](#bypass)). *Optional; defaults to `false`. The alarm system does not allow fire or emergency zones to be bypassed.*
 
+#### Separate bypass accessories
+
+By default, a zone's bypass switch is part of the same HomeKit accessory as its sensor. Because HomeKit assigns rooms per accessory, the switch always sits in the sensor's room, and room-wide Siri commands such as "Turn on the kitchen" can also bypass kitchen zones.
+
+Set `separateZoneBypassAccessories` to `true` to show each bypass switch as its own accessory (for example, *Kitchen Back Door* and *Kitchen Back Door Bypass*). You can then keep the sensor in its real room and move the bypass switches to a dedicated room such as *Alarm Controls*. This applies only to zones with `bypassEnabled` set to `true`, and has no effect when the global bypass switch (`enabledbyPass`) is used.
+
+Sensor accessories keep their identity either way, so their names, rooms and automations are preserved. Turning this on creates new bypass accessories; automations that used the old combined switch must be updated. Changing this setting never bypasses or unbypasses zones on the panel. **Note:** A separate bypass switch can still be triggered by name, scenes or home-wide commands.
+
 ### bypass
 
 *Optional section. Only one entry is allowed.*
@@ -101,7 +110,6 @@ The options below are grouped to match the sections of the Homebridge configurat
 
   **Note:** Once your system is disarmed, bypassed zones must be bypassed again before the system can be armed. An optional feature allows the plugin to remember zone status; see [bypassedMemory](#bypassedmemory).
 - `quickbypass`: `true` | `false`. *Optional.* Indicates that the panel supports quick (force) bypass, which must be pre-configured on the alarm panel (refer to your panel programming guide). If `quickbypass` is not enabled, the bypass switch can only bypass zones that are monitored in HomeKit and have `bypassEnabled` set to `true`. If it is enabled, "Quick Bypass" lets you bypass all open (faulted) zones without configuring zones individually, and performs the operation quickly.
-
 ### bypassedMemory
 
 *Optional section. Only one entry is allowed.*
