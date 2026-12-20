@@ -1,6 +1,13 @@
 # Change Log
 All notable changes to this project will be documented in this file. This project uses [Semantic Versioning](https://semver.org/).
 
+# Unreleased
+## Enhancements
+* Add optional `separateZoneBypassAccessories` setting that shows each zone bypass switch as its own HomeKit accessory, so it can be assigned to a different room than its sensor. Off by default (existing behavior).
+
+## Break fixes
+* Fix cached accessory cleanup skipping adjacent obsolete accessories.
+
 # v2.2.3 (2026-06-06) 
 ## Enhancements
 * Update proxy engine to use CRLF line endings to allow use with various third party envisakit clients.

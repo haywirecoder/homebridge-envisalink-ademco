@@ -28,6 +28,11 @@ class EnvisalinkZoneAccessory {
     this.targetUnbypassZone = false;
     this.uuid = UUIDGen.generate(this.config.serialNumber);
     this.commandTimeOut = config.commandTimeOut ? config.commandTimeOut : 10;
+    this.bypassMode = EnvisalinkZoneAccessory.resolveBypassMode(config);
+    if (this.bypassMode === 'separate') {
+      this.bypassName = this.name + " Bypass";
+      this.bypassUuid = UUIDGen.generate(this.config.bypassSerialNumber);
+    }
     
 
     this.ENVISA_TO_HOMEKIT_MOTION = {
@@ -65,6 +70,16 @@ class EnvisalinkZoneAccessory {
   
   }
 
+  static supportsBypassSwitch(config) {
+    return !['smoke', 'co'].includes(config.sensorType);
+  }
+
+  // Returns 'combined', 'separate' or 'none' for this zone's individual bypass switch.
+  static resolveBypassMode(config) {
+    if (!EnvisalinkZoneAccessory.supportsBypassSwitch(config) || !config.bypassEnabled || config.masterBypass) return 'none';
+    return config.separateBypassAccessory ? 'separate' : 'combined';
+  }
+
   setAccessory(accessory) {
     this.accessory = accessory;
     this.accessory.getService(this.Service.AccessoryInformation)
@@ -87,17 +102,6 @@ class EnvisalinkZoneAccessory {
           this.bypassEnabled = this.config.bypassEnabled ? this.config.bypassEnabled : false;
           this.envisakitCurrentStatus = "close";
 
-          // Bypass switch for individual sensor only if the master bypass switch is disabled. 
-          var swbypass = this.accessory.getService(this.Service.Switch);
-          if(this.bypassEnabled && !this.config.masterBypass) {
-              if(swbypass == undefined) swbypass = this.accessory.addService(this.Service.Switch,this.name + " bypass"); 
-              swbypass.getCharacteristic(this.Characteristic.On) 
-                  .on('get', async callback => this.getByPass(callback))
-                  .on('set', async (state, callback) => this.setByPass(state, callback));  
-          }
-          else {
-            if (swbypass!= undefined) this.accessory.removeService(swbypass);
-          }
 
       break;
 
@@ -114,17 +118,6 @@ class EnvisalinkZoneAccessory {
           this.bypassEnabled = this.config.bypassEnabled ? this.config.bypassEnabled : false;
           this.envisakitCurrentStatus = "close";
 
-          // Bypass switch for individual sensor only if the master bypass switch is disabled. 
-          var swbypass = this.accessory.getService(this.Service.Switch);
-          if(this.bypassEnabled && !this.config.masterBypass) {
-              if(swbypass == undefined) swbypass = this.accessory.addService(this.Service.Switch,this.name + " bypass"); 
-              swbypass.getCharacteristic(this.Characteristic.On) 
-                  .on('get', async callback => this.getByPass(callback))
-                  .on('set', async (state, callback) => this.setByPass(state, callback));  
-          }
-          else {
-            if (swbypass!= undefined) this.accessory.removeService(swbypass);
-          }
         break;
   
       case 'door':
@@ -141,17 +134,6 @@ class EnvisalinkZoneAccessory {
           this.bypassEnabled = this.config.bypassEnabled ? this.config.bypassEnabled : false;
           this.envisakitCurrentStatus = "close";
 
-          // Bypass switch for individual sensor only if the master bypass switch is disabled. 
-          var swbypass = this.accessory.getService(this.Service.Switch);
-          if(this.bypassEnabled && !this.config.masterBypass) {
-              if(swbypass == undefined) swbypass = this.accessory.addService(this.Service.Switch,this.name + " bypass"); 
-              swbypass.getCharacteristic(this.Characteristic.On) 
-                  .on('get', async callback => this.getByPass(callback))
-                  .on('set', async (state, callback) => this.setByPass(state, callback));  
-          }
-          else {
-            if (swbypass!= undefined) this.accessory.removeService(swbypass);
-          }
          
       break;
   
@@ -168,17 +150,6 @@ class EnvisalinkZoneAccessory {
           this.bypassEnabled = this.config.bypassEnabled ? this.config.bypassEnabled : false;
           this.envisakitCurrentStatus = "close";
 
-          // Bypass switch for individual sensor only if the master bypass switch is disabled. 
-          var swbypass = this.accessory.getService(this.Service.Switch);
-          if(this.bypassEnabled && !this.config.masterBypass) {
-              if(swbypass == undefined) swbypass = this.accessory.addService(this.Service.Switch,this.name + " bypass"); 
-              swbypass.getCharacteristic(this.Characteristic.On) 
-                  .on('get', async callback => this.getByPass(callback))
-                  .on('set', async (state, callback) => this.setByPass(state, callback));  
-          }
-          else {
-            if (swbypass!= undefined) this.accessory.removeService(swbypass);
-          }
 
       break;
   
@@ -212,6 +183,42 @@ class EnvisalinkZoneAccessory {
            
       break;
     }
+
+    // Smoke and CO zones never had a bypass switch; leave their services untouched as before.
+    if (!EnvisalinkZoneAccessory.supportsBypassSwitch(this.config)) return;
+
+    // Combined mode keeps the switch on the sensor accessory; all other modes must not leave one behind.
+    const swbypass = this.accessory.getService(this.Service.Switch);
+    if (this.bypassMode === 'combined') {
+      this.bypassService = swbypass || this.accessory.addService(this.Service.Switch, this.name + " bypass");
+      this.bindBypassService(this.bypassService);
+    } else if (swbypass !== undefined) {
+      this.accessory.removeService(swbypass);
+      this.removedSensorBypassService = true;
+    }
+  }
+
+  setBypassAccessory(accessory) {
+    this.bypassAccessory = accessory;
+    this.bypassAccessory.getService(this.Service.AccessoryInformation)
+        .setCharacteristic(this.Characteristic.Manufacturer, ENVISALINK_MANUFACTURER)
+        .setCharacteristic(this.Characteristic.Model, this.config.model)
+        .setCharacteristic(this.Characteristic.SerialNumber, this.config.bypassSerialNumber);
+    this.bypassService = this.bypassAccessory.getService(this.Service.Switch) ||
+        this.bypassAccessory.addService(this.Service.Switch, this.bypassName);
+    this.bindBypassService(this.bypassService);
+  }
+
+  bindBypassService(service) {
+    service.getCharacteristic(this.Characteristic.On)
+        .on('get', async callback => this.getByPass(callback))
+        .on('set', async (state, callback) => this.setByPass(state, callback));
+  }
+
+  // Panel-confirmed bypass state is tracked even when no HomeKit switch is exposed.
+  updateBypassStatus(value) {
+    this.bypassStatus = value;
+    if (this.bypassService) this.bypassService.updateCharacteristic(this.Characteristic.On, value);
   }
 
   async getMotionStatus(callback) {
@@ -295,9 +302,7 @@ async setByPass(value, callback) {
                     this.alarm.processingBypassqueue = 0;
                     this.alarm.commandreferral = 0;
                     // Roll back the HomeKit switch to reflect that bypass was not confirmed
-                    this.bypassStatus = false;
-                    const bypassSwitch = this.accessory.getService(this.Service.Switch);
-                    if (bypassSwitch) bypassSwitch.updateCharacteristic(this.Characteristic.On, false);
+                    this.updateBypassStatus(false);
                 }
                 this.bypassWatchdogHandle = undefined;
             }, this.commandTimeOut);
@@ -335,9 +340,7 @@ async setByPass(value, callback) {
                     this.alarm.commandreferral = 0;
                     this.alarm.targetUnbypassZoneNumber = 0;
                     // Roll back the HomeKit switch to reflect that unbypass was not confirmed
-                    this.bypassStatus = true;
-                    const bypassSwitch = this.accessory.getService(this.Service.Switch);
-                    if (bypassSwitch) bypassSwitch.updateCharacteristic(this.Characteristic.On, true);
+                    this.updateBypassStatus(true);
                 }
                 this.unbypassWatchdogHandle = undefined;
             }, this.commandTimeOut);
