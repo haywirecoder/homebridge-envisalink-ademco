@@ -35,6 +35,8 @@ class EnvisalinkPlatform {
             }];
             this.masterPin = this.config.pin ? this.config.pin : "1234";
             this.bypass = config.bypass ? config.bypass : [];
+            this.globalBypassEnabled = this.bypass.length > 0 && !!this.bypass[0].enabledbyPass;
+            this.separateZoneBypassAccessories = config.separateZoneBypassAccessories === true;
             this.speedKeys = config.speedKeys ? config.speedKeys : [];
             this.zones = config.zones ? config.zones : [];
             this.bypassedMemory = config.bypassedMemory ? config.bypassedMemory : [];
@@ -96,9 +98,7 @@ class EnvisalinkPlatform {
                 // Provide status on configurations completed
                 this.log(`Partition configured: ${this.partitions.length}`);
                 if (this.zones.length > 0) this.log(`Zone accessories configured: ${this.zones.length}`);
-                if (this.bypass.length > 0){
-                    if (this.bypass[0].enabledbyPass) this.log("Bypass accessories configured.");
-                }
+                if (this.globalBypassEnabled) this.log("Bypass accessories configured.");
                 if (this.speedKeys.length > 0) this.log("Speed keys accessories configured.");
                 if (this.chime) this.log("Chime toggle accessory configured.")
                  
@@ -224,10 +224,9 @@ class EnvisalinkPlatform {
                 }
                 zone.model = this.deviceDescription + " " + zone.sensorType.charAt(0).toUpperCase() + zone.sensorType.slice(1) + " sensor";
                 zone.serialNumber = "envisalink." + zone.sensorType + "."+ zone.partition + "." + zoneNum;
-                if (this.bypass.length > 0) 
-                    zone.masterBypass = this.bypass[0].enabledbyPass; 
-                else    
-                    zone.masterBypass = false;
+                zone.masterBypass = this.globalBypassEnabled;
+                zone.separateBypassAccessory = this.separateZoneBypassAccessories;
+                zone.bypassSerialNumber = "envisalink.bypass." + zone.partition + "." + zoneNum;
                 zone.pin = this.masterPin;
                 zone.commandTimeOut = maxWait;
 
@@ -244,9 +243,22 @@ class EnvisalinkPlatform {
                 }
                 else { // accessory already exists — just set characteristic
                     zoneAccessory.setAccessory(foundAccessory); 
+                    if (zoneAccessory.removedSensorBypassService) this.api.updatePlatformAccessories([foundAccessory]);
                 }
                 // Add to active accessory list, which is later used to remove unused cache entries
                 this.activeAccessoryMap[zoneAccessory.uuid] = true;
+
+                if (zoneAccessory.bypassMode === 'separate') {
+                    let bypassAccessory = this.accessories.find(accessory => accessory.UUID === zoneAccessory.bypassUuid);
+                    if (!bypassAccessory) {
+                        bypassAccessory = new this.api.platformAccessory(zoneAccessory.bypassName, zoneAccessory.bypassUuid);
+                        zoneAccessory.setBypassAccessory(bypassAccessory);
+                        this.registerAccessory(bypassAccessory);
+                    } else {
+                        zoneAccessory.setBypassAccessory(bypassAccessory);
+                    }
+                    this.activeAccessoryMap[zoneAccessory.bypassUuid] = true;
+                }
 
                 var accessoryIndex = this.platformZoneAccessories.push(zoneAccessory) - 1;
                 this.platformZoneAccessoryMap['z.' + zoneNum] = accessoryIndex;
@@ -291,37 +303,35 @@ class EnvisalinkPlatform {
         }
 
         // Process bypass features (only one bypass button is created)
-        if (this.bypass.length > 0) {
-            if (this.bypass[0].enabledbyPass) {
-                var bypassswitch = this.bypass[0];
-                bypassswitch.pin = this.masterPin;
-                bypassswitch.model = this.deviceDescription + " Keypad";
-                bypassswitch.name  = "Zone Bypass";
-                bypassswitch.customType = "bypass";
-                bypassswitch.serialNumber = "envisalink.bypass.all";
-                bypassswitch.commandTimeOut = this.commandTimeOut;
-                bypassswitch.zoneDevices = this.platformZoneAccessories;
-            
-                // Create bypass switch
-                var customAccessory = new customDevices(this.log, bypassswitch, Service, Characteristic, UUIDGen, alarm);
-                // check the accessory was not restored from cache
-                var foundAccessory = this.accessories.find(accessory => accessory.UUID === customAccessory.uuid)
-                if (!foundAccessory) {
-                    // create a new accessory
-                    let newAccessory = new this.api.platformAccessory(customAccessory.name, customAccessory.uuid);
-                    // add services and Characteristic
-                    customAccessory.setAccessory(newAccessory);
-                    // register the accessory
-                    this.addAccessory(customAccessory);
-                }
-                else { // accessory already exists — just set characteristic
-                    customAccessory.setAccessory(foundAccessory);
-                }
-                // Add to active accessory list, which is later used to remove unused cache entries
-                this.activeAccessoryMap[customAccessory.uuid] = true;
-                var accessoryIndex = this.platformPartitionAccessories.push(customAccessory) - 1;
-                this.platformPartitionAccessoryMap['c.bypass'] = accessoryIndex;
+        if (this.globalBypassEnabled) {
+            var bypassswitch = this.bypass[0];
+            bypassswitch.pin = this.masterPin;
+            bypassswitch.model = this.deviceDescription + " Keypad";
+            bypassswitch.name  = "Zone Bypass";
+            bypassswitch.customType = "bypass";
+            bypassswitch.serialNumber = "envisalink.bypass.all";
+            bypassswitch.commandTimeOut = this.commandTimeOut;
+            bypassswitch.zoneDevices = this.platformZoneAccessories;
+        
+            // Create bypass switch
+            var customAccessory = new customDevices(this.log, bypassswitch, Service, Characteristic, UUIDGen, alarm);
+            // check the accessory was not restored from cache
+            var foundAccessory = this.accessories.find(accessory => accessory.UUID === customAccessory.uuid)
+            if (!foundAccessory) {
+                // create a new accessory
+                let newAccessory = new this.api.platformAccessory(customAccessory.name, customAccessory.uuid);
+                // add services and Characteristic
+                customAccessory.setAccessory(newAccessory);
+                // register the accessory
+                this.addAccessory(customAccessory);
             }
+            else { // accessory already exists — just set characteristic
+                customAccessory.setAccessory(foundAccessory);
+            }
+            // Add to active accessory list, which is later used to remove unused cache entries
+            this.activeAccessoryMap[customAccessory.uuid] = true;
+            var accessoryIndex = this.platformPartitionAccessories.push(customAccessory) - 1;
+            this.platformPartitionAccessoryMap['c.bypass'] = accessoryIndex;
         }
 
         // Creating macro/speed keys 
@@ -595,9 +605,7 @@ class EnvisalinkPlatform {
                     zoneAccessory.bypassStatus === true &&
                     zoneAccessory.config.masterBypass === false) {
                     this.log.debug(`partitionUpdate: Clearing bypass switch for zone ${zoneAccessory.name}`);
-                    zoneAccessory.bypassStatus = false;
-                    const bypassSwitch = zoneAccessory.accessory.getService(Service.Switch);
-                    if (bypassSwitch) bypassSwitch.updateCharacteristic(Characteristic.On, false);
+                    zoneAccessory.updateBypassStatus(false);
                 }
                 else this.log.debug(`partitionUpdate: Skipping bypass switch for zone: ${zoneAccessory.name} partition: ${zoneAccessory.partition}, bypassStatus: ${zoneAccessory.bypassStatus}, masterBypass: ${zoneAccessory.config.masterBypass}`);
             }
@@ -722,11 +730,7 @@ class EnvisalinkPlatform {
                             this.log.debug('cidUpdate: Bypass event for zone ' + accessory.zoneNumber +
                                 ' bypassedZones Memory: ' + Array.from(partition.bypassedZones));
 
-                            const bypassSwitch = accessory.accessory.getService(Service.Switch);
-                            if (bypassSwitch) {
-                                bypassSwitch.updateCharacteristic(Characteristic.On, true);
-                                accessory.bypassStatus = true;
-                            }
+                            accessory.updateBypassStatus(true);
                         }
 
                         if (data.qualifier == 3) {
@@ -766,11 +770,7 @@ class EnvisalinkPlatform {
                                             Array.from(partition.bypassedZones));
                                     }
                                     accessory.targetUnbypassZone = false;
-                                    const bypassSwitch = accessory.accessory.getService(Service.Switch);
-                                    if (bypassSwitch) {
-                                        bypassSwitch.updateCharacteristic(Characteristic.On, false);
-                                        accessory.bypassStatus = false;
-                                    }
+                                    accessory.updateBypassStatus(false);
 
                                     // If plugin initiated this unbypass, clear the processing flag
                                     // and cancel the watchdog — the panel confirmed completion.
@@ -915,9 +915,7 @@ class EnvisalinkPlatform {
                 this.log.debug(`bypassScanUpdate: Zone ${zoneNumber} no longer bypassed ` +
                     `on panel — removing from memory.`);
                 partition.bypassedZones.delete(zoneNumber);
-                za.bypassStatus = false;
-                const bypassSwitch = za.accessory.getService(Service.Switch);
-                if (bypassSwitch) bypassSwitch.updateCharacteristic(Characteristic.On, false);
+                za.updateBypassStatus(false);
             } else {
                 this.log.debug(`bypassScanUpdate: Zone ${zoneNumber} confirmed ` +
                     `bypassed on panel — no change.`);
@@ -935,9 +933,7 @@ class EnvisalinkPlatform {
                 this.log.debug(`bypassScanUpdate: Zone ${zoneNumber} bypassed on panel ` +
                     `but not in memory — adding.`);
                 partition.bypassedZones.add(zoneNumber);
-                za.bypassStatus = true;
-                const bypassSwitch = za.accessory.getService(Service.Switch);
-                if (bypassSwitch) bypassSwitch.updateCharacteristic(Characteristic.On, true);
+                za.updateBypassStatus(true);
             }
         }
         //partition.saveBypassedZones();
@@ -946,13 +942,9 @@ class EnvisalinkPlatform {
 
     // Find accessory with no association with this plug-in and remove
     removeOrphanAccessory() {
-        var cachedAccessory = this.accessories;
-        var foundAccessory;
-        for (var i = 0; i < cachedAccessory.length; i++) 
-        {   
-            let accessory = cachedAccessory[i];
-            foundAccessory = this.activeAccessoryMap[accessory.UUID];
-            if (foundAccessory == undefined) {
+        // Iterate over a copy because removeAccessory() splices this.accessories.
+        for (const accessory of [...this.accessories]) {
+            if (this.activeAccessoryMap[accessory.UUID] == undefined) {
                 this.removeAccessory(accessory,true);
             }
         }
@@ -960,10 +952,14 @@ class EnvisalinkPlatform {
 
     // Add accessory to homekit dashboard
     addAccessory(device) {
-        this.log.debug('Adding accessory',device.accessory.displayName);
+        this.registerAccessory(device.accessory);
+    }
+
+    registerAccessory(accessory) {
+        this.log.debug('Adding accessory',accessory.displayName);
         try {
-          this.api.registerPlatformAccessories(PLUGIN_NAME, PLATFORM_NAME, [device.accessory]);
-          this.accessories.push(device.accessory);
+          this.api.registerPlatformAccessories(PLUGIN_NAME, PLATFORM_NAME, [accessory]);
+          this.accessories.push(accessory);
         } catch (err) {
             this.log.error(`Envisalink load Error: An error occurred while adding accessory: ${err}`);
         }

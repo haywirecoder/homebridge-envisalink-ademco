@@ -197,6 +197,12 @@
           }
         }
       },
+      "separateZoneBypassAccessories": {
+        "title": "Display zone bypass switches as separate HomeKit accessories",
+        "type": "boolean",
+        "default": false,
+        "description": "Display each zone bypass switch as its own accessory instead of part of the zone's sensor, so it can be assigned to a different room. <b>Note:</b> Applies only to zones with Zone Bypass Enabled."
+      },
       "zones": {
         "description": "Alarm zones to monitor, manage and display in HomeKit",
         "type": "array",
@@ -498,6 +504,7 @@
             "bypassedMemory[].probeZone"
           ]
         },
+        "separateZoneBypassAccessories",
         "ignoreFireTrouble",
         "ignoreSystemTrouble",
         "proxyEnabled",
