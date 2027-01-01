@@ -1,7 +1,7 @@
 # Change Log
 All notable changes to this project will be documented in this file. This project uses [Semantic Versioning](https://semver.org/).
 
-# v2.2.3 (2027-01-01) 
+# v2.2.4 (2027-01-01) 
 ## Enhancements
 * Add optional `separateZoneBypassAccessories` setting that shows each zone bypass switch as its own HomeKit accessory, so it can be assigned to a different room than its sensor. Off by default (existing behavior). Thanks @joshjohanning
 
