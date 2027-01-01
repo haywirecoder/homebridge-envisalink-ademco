@@ -1,12 +1,14 @@
 # Change Log
 All notable changes to this project will be documented in this file. This project uses [Semantic Versioning](https://semver.org/).
 
-# Unreleased
+# v2.2.3 (2027-01-01) 
 ## Enhancements
-* Add optional `separateZoneBypassAccessories` setting that shows each zone bypass switch as its own HomeKit accessory, so it can be assigned to a different room than its sensor. Off by default (existing behavior).
+* Add optional `separateZoneBypassAccessories` setting that shows each zone bypass switch as its own HomeKit accessory, so it can be assigned to a different room than its sensor. Off by default (existing behavior). Thanks @joshjohanning
 
 ## Break fixes
-* Fix cached accessory cleanup skipping adjacent obsolete accessories.
+* Fix cached accessory cleanup skipping adjacent obsolete accessories. Thanks @joshjohanning
+* Buffer partial TPI lines across socket reads with enhancement - Thanks @robinld
+
 
 # v2.2.3 (2026-06-06) 
 ## Enhancements

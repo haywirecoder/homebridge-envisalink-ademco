@@ -2,7 +2,7 @@
   "pluginAlias": "Envisalink-Ademco",
   "pluginType": "platform",
   "singular": true,
-  "headerDisplay": "<p align='center'><img width='100px' src='https://raw.githubusercontent.com/homebridge/branding/6ef3a1685e79f79a2ecdcc83824e53775ec0475d/logos/homebridge-color-round-stylized.svg'><img width='100px' src='https://raw.githubusercontent.com/haywirecoder/homebridge-envisalink-ademco/master/img/EyezOn_logo_signature_size.png'></p>",
+  "headerDisplay": "<p align='center'><img alt='Homebridge' width='100px' src='https://raw.githubusercontent.com/homebridge/branding/6ef3a1685e79f79a2ecdcc83824e53775ec0475d/logos/homebridge-color-round-stylized.svg'><img alt='EyezOn' width='100px' src='https://raw.githubusercontent.com/haywirecoder/homebridge-envisalink-ademco/master/img/EyezOn_logo_signature_size.png'></p>",
   "footerDisplay": "Envisalink Ademco Panel Configuration",
   "schema": {
     "type": "object",
@@ -13,22 +13,19 @@
         "default": "Envisalink-Ademco"
       },
       "host": {
-        "title": "Envisalink Host IP address",
+        "title": "Envisalink Host IP Address",
         "type": "string",
-        "default": "192.168.1.XXX",
-        "required": true,
-        "format": "ipv4"
+        "format": "ipv4",
+        "placeholder": "192.168.1.100"
       },
       "port": {
         "title": "Envisalink Host Port",
         "type": "integer",
-        "default": 4025,
-        "required": true
+        "default": 4025
       },
       "deviceType": {
         "title": "Device Model",
         "type": "string",
-        "required": true,
         "default": "10P",
         "oneOf": [
           {
@@ -66,7 +63,6 @@
       "password": {
         "title": "Envisalink Password",
         "type": "string",
-        "required": true,
         "default": "user",
         "description": "Password for the Envisalink server."
       },
@@ -74,14 +70,13 @@
         "title": "Global Alarm PIN/Code",
         "type": "string",
         "pattern": "^[0-9]+$",
-        "required": true,
         "default": "1234",
         "description": "Your global system alarm PIN. <b>Please Note:</b> The PIN must be exactly 4 digits, 0–9.",
         "minLength": 4,
         "maxLength": 4
       },
       "changePartition": {
-        "title": "Multi-partition system, automatically change partition(s)",
+        "title": "Multi-partition system: automatically change partition(s)",
         "type": "boolean",
         "default": false,
         "description": "A partition is a sectioned-off portion of an alarm system that can be operated independently of the rest of the system.\nThis option automatically changes to the specific partition before executing an alarm command.\n<b>This is not needed for a non-partitioned system.</b> This option slightly increases panel command execution time."
@@ -142,13 +137,13 @@
         "description": "Turn off alarm tamper events associated with Envisalink module communication errors. <b>Note:</b> These errors are still logged in Homebridge."
       },
       "ignoreFireTrouble": {
-        "title": "Allow alarm arming when in Fire trouble state.",
+        "title": "Allow alarm arming when in fire trouble state",
         "type": "boolean",
         "default": false,
         "description": "When the virtual keypad sends a fire trouble signal, treat it as a warning and allow arming."
       },
       "ignoreSystemTrouble": {
-        "title": "Allow alarm arming when in System trouble state.",
+        "title": "Allow alarm arming when in system trouble state",
         "type": "boolean",
         "default": false,
         "description": "When the virtual keypad sends a system trouble signal, treat it as a warning and allow arming."
@@ -170,18 +165,16 @@
         "type": "array",
         "maxItems": 7,
         "items": {
-          "title": "Alarm partitions",
+          "title": "Alarm Partition",
           "type": "object",
           "properties": {
             "name": {
               "title": "Name",
-              "required": true,
               "type": "string",
               "default": "House"
             },
             "partitionNumber": {
               "title": "Number",
-              "required": false,
               "type": "string",
               "description": "Direct management of a specific partition number. <b>Note:</b> Not needed for non-partitioned systems."
             },
@@ -189,47 +182,39 @@
               "title": "Partition PIN/Code",
               "type": "string",
               "pattern": "^[0-9]+$",
-              "required": false,
               "description": "Use when arming with a non-global PIN. <b>Please Note:</b> The PIN must be exactly 4 digits, 0–9. This value overrides the global PIN for this partition.",
               "minLength": 4,
               "maxLength": 4
             }
-          }
+          },
+          "required": [
+            "name"
+          ]
         }
-      },
-      "separateZoneBypassAccessories": {
-        "title": "Display zone bypass switches as separate HomeKit accessories",
-        "type": "boolean",
-        "default": false,
-        "description": "Display each zone bypass switch as its own accessory instead of part of the zone's sensor, so it can be assigned to a different room. <b>Note:</b> Applies only to zones with Zone Bypass Enabled."
       },
       "zones": {
         "description": "Alarm zones to monitor, manage and display in HomeKit",
         "type": "array",
         "maxItems": 128,
         "items": {
-          "title": "Zones",
+          "title": "Zone",
           "type": "object",
           "properties": {
             "name": {
               "title": "Zone Name",
-              "type": "string",
-              "required": true
+              "type": "string"
             },
             "partition": {
               "title": "Sensor Partition Number",
-              "type": "integer",
-              "required": true
+              "type": "integer"
             },
             "zoneNumber": {
               "title": "Zone Number",
-              "type": "integer",
-              "required": false
+              "type": "integer"
             },
             "sensorType": {
               "title": "Sensor Type",
               "type": "string",
-              "required": true,
               "oneOf": [
                 {
                   "title": "Carbon Monoxide",
@@ -284,10 +269,14 @@
             "bypassEnabled": {
               "title": "Zone Bypass Enabled",
               "type": "boolean",
-              "required": false,
               "description": "Allow this zone to be bypassed from HomeKit."
             }
-          }
+          },
+          "required": [
+            "name",
+            "partition",
+            "sensorType"
+          ]
         }
       },
       "bypass": {
@@ -299,20 +288,26 @@
           "type": "object",
           "properties": {
             "enabledbyPass": {
-              "title": "Display a switch in HomeKit to enable and disable zone bypass",
+              "title": "Display global bypass switch",
+              "description": "Display a global bypass switch in HomeKit to enable and disable zone bypass, rather than giving each zone its own bypass switch",
               "type": "boolean",
               "default": false
             },
+            "separateZoneBypassAccessories": {
+              "title": "Display zone bypass switches as separate HomeKit accessories",
+              "type": "boolean",
+              "default": false,
+              "description": "Display each zone bypass switch as its own accessory instead of part of the zone's sensor, so it can be assigned to a different room. <b>Note:</b> Applies only to zones with Zone Bypass Enabled, and only when global bypass is not enabled."
+            },
             "quickbypass": {
               "title": "Panel supports quick (i.e., force) bypass",
-              "type": "boolean",
-              "required": false
+              "type": "boolean"
             }
           }
         }
       },
       "bypassedMemory": {
-        "description": "Enable bypassed zones memory",
+        "description": "Enable bypassed-zone memory",
         "type": "array",
         "maxItems": 1,
         "items": {
@@ -328,30 +323,27 @@
             "probeZone": {
               "title": "Bypass probe zone number",
               "type": "integer",
-              "required": false,
               "description": "Upon startup and after any change in bypass state, the plugin uses this zone to trigger the panel to list the currently open zones. <b>Note:</b> Verify that this zone is not wired on your panel to ensure this does not cause problems."
             }
           }
         }
       },
       "speedKeys": {
-        "description": "Display Speed Keypad keys",
+        "description": "Display speed keypad keys",
         "type": "array",
         "maxItems": 8,
         "items": {
-          "title": "Speed keys options",
+          "title": "Speed Key Options",
           "type": "object",
           "properties": {
             "name": {
               "title": "Speed Key Label (Must be unique)",
               "type": "string",
-              "required": true,
               "maxLength": 12
             },
             "speedcommand": {
               "title": "Speed Key Code",
               "type": "string",
-              "required": true,
               "oneOf": [
                 {
                   "title": "A Key",
@@ -372,7 +364,7 @@
                   ]
                 },
                 {
-                  "title": "D key",
+                  "title": "D Key",
                   "enum": [
                     "D"
                   ]
@@ -388,13 +380,23 @@
             "customcommand": {
               "title": "Custom macro command",
               "type": "string",
-              "required": false,
               "description": "For a custom macro, provide the command string to send to the alarm panel. The escape string <b>@pin</b> is replaced with the master PIN/code."
             }
-          }
+          },
+          "required": [
+            "name",
+            "speedcommand"
+          ]
         }
       }
-    }
+    },
+    "required": [
+      "host",
+      "port",
+      "deviceType",
+      "password",
+      "pin"
+    ]
   },
   "layout": [
     {
@@ -426,7 +428,8 @@
             "partitions[].name",
             "partitions[].partitionNumber",
             "partitions[].partitionPin"
-          ]
+          ],
+          "buttonText": "Add Partition"
         }
       ]
     },
@@ -465,12 +468,13 @@
           "type": "array",
           "items": [
             "bypass[].enabledbyPass",
+            "bypass[].separateZoneBypassAccessories",
             "bypass[].quickbypass"
           ]
         },
         {
           "key": "speedKeys",
-          "title": "Speed Key (Macro) keys",
+          "title": "Speed Keys (Macros)",
           "description": "These keys (A, B, C, and/or D) are usually on the left side of the alarm keypad. They execute pre-stored automated sequences in the system's memory, or you can enter a custom automated input sequence that imitates keypad input. Each key name must be unique.",
           "type": "array",
           "orderable": false,
@@ -496,15 +500,14 @@
         "heartbeatInterval",
         {
           "key": "bypassedMemory",
-          "title": "Bypassed Zones Memory",
-          "description": "Enable bypassed zones memory, which allows the plugin to remember which zones were bypassed and restore them after disarming. This also enables individual zone bypasses to be toggled on and off.",
+          "title": "Bypassed Zone Memory",
+          "description": "Enable bypassed-zone memory, which allows the plugin to remember which zones were bypassed and restore them after disarming. This also enables individual zone bypasses to be toggled on and off.",
           "type": "array",
           "items": [
             "bypassedMemory[].zoneMemory",
             "bypassedMemory[].probeZone"
           ]
         },
-        "separateZoneBypassAccessories",
         "ignoreFireTrouble",
         "ignoreSystemTrouble",
         "proxyEnabled",
